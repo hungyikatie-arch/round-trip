@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d3fd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Round Trip">
+<meta name="description" content="Scheduled rides with a driver you know, at a price that never surges.">
+<title>Round Trip</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hdr"><div class="hdr-in"><a href="#/" class="logo">Round Trip</a><span id="hdr-sub"></span></div></header>
+<main id="app"><section class="pad"><p class="m">Loading…</p></section></main>
+<nav id="tabs" hidden></nav>
+<dialog id="modal" aria-label="Details"><div id="modal-body"></div></dialog>
+<datalist id="places"></datalist>
+<div id="toast" role="status" hidden></div>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

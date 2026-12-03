@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isAdmin() { return hasProfile() && me().role == 'admin'; }
+    function isDriverOn(ride) { return hasProfile() && me().role == 'driver' && me().get('driverId', null) != null && me().driverId in ride.crew; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // People. Anyone can create their own account as a rider or driver; only the team can make admins or link drivers.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role in ['rider', 'driver']
+        && !('driverId' in request.resource.data);
+      allow update: if (signedIn() && request.auth.uid == uid && !changed().hasAny(['role', 'driverId', 'email'])) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Driver profiles riders browse. Drivers may edit a few fields of their own profile.
+    match /drivers/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid && changed().hasOnly(['assist', 'avail', 'bio', 'langs']));
+    }
+
+    // Weekly rides. Riders own theirs; assigned drivers can only update live trip status.
+    match /rides/{id} {
+      allow read: if signedIn() && (resource.data.riderUid == request.auth.uid || isDriverOn(resource.data) || isAdmin());
+      allow create: if signedIn() && request.resource.data.riderUid == request.auth.uid && request.resource.data.miles is number;
+      allow update: if (signedIn() && resource.data.riderUid == request.auth.uid && request.resource.data.riderUid == request.auth.uid && !changed().hasAny(['live']))
+        || (isDriverOn(resource.data) && changed().hasOnly(['live']))
+        || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Ride ratings from riders.
+    match /ratings/{id} {
+      allow create: if signedIn() && request.resource.data.riderUid == request.auth.uid
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5;
+      allow read: if isAdmin() || (signedIn() && resource.data.riderUid == request.auth.uid);
+    }
+  }
+}
